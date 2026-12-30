@@ -1,6 +1,6 @@
 {
-  "train_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\outputs\\iccad1_train_12features.csv",
-  "test_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\outputs\\iccad1_test_12features.csv",
+  "train_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\output_features\\iccad1_train_12features.csv",
+  "test_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\output_features\\iccad1_test_12features.csv",
   "features": [
     "center_corner_count",
     "center_corner_ratio",

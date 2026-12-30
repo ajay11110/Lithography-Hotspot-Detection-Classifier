@@ -18,10 +18,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from tqdm import tqdm
-from sklearn.svm             import SVC
-from sklearn.metrics         import (precision_score, recall_score, f1_score,
-                                     confusion_matrix, precision_recall_curve,
-                                     roc_curve, auc)
+from sklearn.svm import SVC
+from sklearn.metrics import (precision_score, recall_score, f1_score,
+                                confusion_matrix, precision_recall_curve,
+                                roc_curve, auc)
 from sklearn.model_selection import StratifiedKFold
 from imblearn.over_sampling  import SMOTE
 from imblearn.under_sampling import RandomUnderSampler

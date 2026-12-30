@@ -1,9 +1,13 @@
 import json
+import math
 from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.compose import ColumnTransformer
+from sklearn.inspection import permutation_importance
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
@@ -15,13 +19,16 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.model_selection import StratifiedKFold
-from xgboost import XGBClassifier
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.svm import SVC
 
 BASE_DIR = Path(__file__).resolve().parent
-OUTPUT_DIR = BASE_DIR / "outputs"
-TRAIN_CSV = OUTPUT_DIR / "iccad1_train_12features.csv"
-TEST_CSV = OUTPUT_DIR / "iccad1_test_12features.csv"
-RUN_DIR = OUTPUT_DIR / "xgboost"
+FEATURES_DIR = BASE_DIR.parent / "output_features"
+OUTPUT_DIR = BASE_DIR
+TRAIN_CSV = FEATURES_DIR / "iccad1_train_12features.csv"
+TEST_CSV = FEATURES_DIR / "iccad1_test_12features.csv"
+RUN_DIR = OUTPUT_DIR / "svm"
 
 FEATURES = [
     "center_corner_count", "center_corner_ratio", "min_concave_convex_dist",
@@ -29,22 +36,39 @@ FEATURES = [
     "center_line_width_iqr", "tip_to_side_min_clearance", "center_iso_dense_gradient",
     "center_orientation_entropy", "dct_off_axis_energy_ratio", "aerial_min_nils_proxy",
 ]
+DISTANCE_COLS = [
+    "min_concave_convex_dist", "center_gap_width_p10", "corner_to_wire_min_gap",
+    "center_line_width_p10", "center_line_width_iqr", "tip_to_side_min_clearance",
+]
+NON_DISTANCE_COLS = [c for c in FEATURES if c not in DISTANCE_COLS]
+PATCH_DIAG_PX = math.hypot(1200, 1200)
+
 RANDOM_STATE = 42
 CV_FOLDS = 5
+CAL_FOLDS = 5
+PERM_REPEATS = 10
 TARGET_RECALL = 0.90
 DEFAULT_THR = 0.50
 THR_GRID = np.round(np.arange(0.01, 1.00, 0.01), 2)
-XGB_PARAMS = {
-    "n_estimators": 400, "max_depth": 3, "learning_rate": 0.03,
-    "min_child_weight": 2, "subsample": 0.8, "colsample_bytree": 0.8,
-    "reg_lambda": 2.0, "eval_metric": "logloss",
-    "random_state": RANDOM_STATE, "n_jobs": -1,
-}
+SVC_PARAMS = {"kernel": "rbf", "C": 5.0, "gamma": "scale", "class_weight": "balanced", "random_state": RANDOM_STATE}
 
 
-def make_model(y, seed_offset=0):
-    hs, nhs = int((y == 1).sum()), int((y == 0).sum())
-    return XGBClassifier(**{**XGB_PARAMS, "scale_pos_weight": nhs / hs if hs else 1.0, "random_state": RANDOM_STATE + seed_offset})
+def build_pipeline(seed_offset=0):
+    dist_pipe = Pipeline([
+        ("clip", FunctionTransformer(np.clip, kw_args={"a_min": 0.0, "a_max": PATCH_DIAG_PX}, feature_names_out="one-to-one")),
+        ("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
+    ])
+    preprocessor = ColumnTransformer(
+        [("dist", dist_pipe, DISTANCE_COLS), ("other", "passthrough", NON_DISTANCE_COLS)],
+        verbose_feature_names_out=False,
+    )
+    cal_cv = StratifiedKFold(n_splits=CAL_FOLDS, shuffle=True, random_state=RANDOM_STATE + seed_offset)
+    clf = CalibratedClassifierCV(
+        estimator=SVC(**{**SVC_PARAMS, "random_state": RANDOM_STATE + seed_offset}),
+        method="sigmoid", cv=cal_cv, ensemble=False,
+    )
+    return Pipeline([("preprocess", preprocessor), ("scaler", StandardScaler()), ("clf", clf)])
+
 
 def get_metrics(y_true, probs, thr):
     pred = (probs >= thr).astype(int)
@@ -78,31 +102,34 @@ print("Dataset summary:")
 for name, df in [("Train", train_df), ("Test", test_df)]:
     hs, nhs = int((df["label"] == 1).sum()), int((df["label"] == 0).sum())
     dup = int(df.duplicated(subset=FEATURES).sum())
+    clipped = int((df[DISTANCE_COLS].to_numpy() > PATCH_DIAG_PX).any(axis=1).sum())
     ratio = nhs / hs if hs else float("inf")
-    print(f"{name}: rows={len(df)}, HS={hs}, NHS={nhs}, ratio=1:{ratio:.2f}, unique_feature_rows={len(df)-dup}, duplicate_rows={dup}")
+    print(f"{name}: rows={len(df)}, HS={hs}, NHS={nhs}, ratio=1:{ratio:.2f}, unique_feature_rows={len(df)-dup}, duplicate_rows={dup}, rows_exceeding_diag={clipped}")
     data_summary[name.lower()] = {
         "rows": len(df), "hs_count": hs, "nhs_count": nhs,
         "imbalance_ratio_nhs_per_hs": round(ratio, 4),
         "unique_feature_rows": len(df) - dup, "duplicate_feature_rows": dup,
+        "rows_exceeding_diag": clipped,
     }
 
-X_train = train_df[FEATURES].to_numpy(dtype=np.float64)
-y_train = train_df["label"].to_numpy(dtype=np.int64)
-X_test = test_df[FEATURES].to_numpy(dtype=np.float64)
-y_test = test_df["label"].to_numpy(dtype=np.int64)
+X_train, y_train = train_df[FEATURES], train_df["label"].to_numpy(dtype=np.int64)
+X_test, y_test = test_df[FEATURES], test_df["label"].to_numpy(dtype=np.int64)
 
-# 2. 5-fold stratified CV on training set only
+# 2. 5-fold stratified CV on training set + validation permutation importance
 skf = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
 oof_probs = np.zeros(len(y_train))
 fold_metrics = []
 fold_imps = np.zeros((CV_FOLDS, len(FEATURES)))
 
 for fold, (tr, va) in enumerate(skf.split(X_train, y_train), start=1):
-    clf = make_model(y_train[tr], seed_offset=fold)
-    clf.fit(X_train[tr], y_train[tr])
-    probs = clf.predict_proba(X_train[va])[:, 1]
+    pipe = build_pipeline(seed_offset=fold)
+    pipe.fit(X_train.iloc[tr], y_train[tr])
+    probs = pipe.predict_proba(X_train.iloc[va])[:, 1]
     oof_probs[va] = probs
-    fold_imps[fold - 1] = clf.feature_importances_
+    perm = permutation_importance(pipe, X_train.iloc[va], y_train[va],
+                                  scoring="average_precision", n_repeats=PERM_REPEATS,
+                                  random_state=RANDOM_STATE + fold)
+    fold_imps[fold - 1] = perm.importances_mean
     m = get_metrics(y_train[va], probs, DEFAULT_THR)
     m["fold"] = fold
     fold_metrics.append(m)
@@ -132,23 +159,23 @@ oof_selected = get_metrics(y_train, oof_probs, oof_thr)
 show_metrics("Train OOF metrics (default)", oof_default)
 show_metrics(f"Train OOF metrics (selected for recall >= {TARGET_RECALL:.2f})", oof_selected)
 
-# 4. Fit final model on all training data and check feature importances
-model = make_model(y_train)
-final_params = {**XGB_PARAMS, "scale_pos_weight": float(model.get_params()["scale_pos_weight"])}
-model.fit(X_train, y_train)
 imp_df = pd.DataFrame({
     "feature": FEATURES,
-    "final_importance": model.feature_importances_,
-    "cv_mean_importance": fold_imps.mean(axis=0),
-    "cv_std_importance": fold_imps.std(axis=0),
-}).sort_values("final_importance", ascending=False).reset_index(drop=True)
-
-print("\nFeature importances (gain, sorted by final model):")
+    "cv_perm_pr_auc_mean": fold_imps.mean(axis=0),
+    "cv_perm_pr_auc_std": fold_imps.std(axis=0),
+}).sort_values("cv_perm_pr_auc_mean", ascending=False).reset_index(drop=True)
+print("\nCV permutation importances (mean PR-AUC drop on validation folds):")
 for _, r in imp_df.iterrows():
-    print(f"  {r['feature']:30s} final={r['final_importance']:.4f}  cv={r['cv_mean_importance']:.4f} +/- {r['cv_std_importance']:.4f}")
+    print(f"  {r['feature']:30s} mean={r['cv_perm_pr_auc_mean']:+.4f} +/- {r['cv_perm_pr_auc_std']:.4f}")
+
+# 4. Fit final calibrated SVM pipeline on all training data
+final_pipe = build_pipeline(seed_offset=0)
+final_pipe.fit(X_train, y_train)
+n_support = int(final_pipe.named_steps["clf"].calibrated_classifiers_[0].estimator.n_support_.sum())
+print(f"  Support vectors: {n_support} / {len(X_train)}")
 
 # 5. Evaluate once on the official test set
-test_probs = model.predict_proba(X_test)[:, 1]
+test_probs = final_pipe.predict_proba(X_test)[:, 1]
 test_default = get_metrics(y_test, test_probs, DEFAULT_THR)
 test_selected = get_metrics(y_test, test_probs, oof_thr)
 
@@ -161,17 +188,20 @@ print(classification_report(y_test, (test_probs >= oof_thr).astype(int), target_
 RUN_DIR.mkdir(parents=True, exist_ok=True)
 metrics_payload = {
     "train_csv": str(TRAIN_CSV), "test_csv": str(TEST_CSV), "features": FEATURES,
-    "xgb_params": final_params, "cv_folds": CV_FOLDS, "target_recall": TARGET_RECALL,
+    "distance_cols": DISTANCE_COLS, "patch_diag_px": PATCH_DIAG_PX,
+    "svc_params": SVC_PARAMS, "calibration_folds": CAL_FOLDS,
+    "n_support_vectors": n_support, "cv_folds": CV_FOLDS, "target_recall": TARGET_RECALL,
     "data_summary": data_summary, "cv_fold_summary": cv_summary,
     "cv_folds_detail": fold_metrics, "oof_default": oof_default,
     "oof_selected": oof_selected, "test_default": test_default, "test_selected": test_selected,
 }
 joblib.dump({
-    "model": model, "features": FEATURES, "label_col": "label",
-    "xgb_params": final_params, "default_threshold": DEFAULT_THR,
+    "pipeline": final_pipe, "features": FEATURES, "distance_cols": DISTANCE_COLS,
+    "patch_diag_px": PATCH_DIAG_PX, "label_col": "label", "svc_params": SVC_PARAMS,
+    "calibration_folds": CAL_FOLDS, "default_threshold": DEFAULT_THR,
     "oof_threshold": oof_thr, "target_recall": TARGET_RECALL,
     "metrics_summary": metrics_payload,
-}, RUN_DIR / "xgb_model.joblib")
+}, RUN_DIR / "svm_model.joblib")
 (RUN_DIR / "metrics.json").write_text(json.dumps(metrics_payload, indent=2), encoding="utf-8")
 imp_df.to_csv(RUN_DIR / "feature_importance.csv", index=False)
 sweep_df.to_csv(RUN_DIR / "oof_threshold_sweep.csv", index=False)

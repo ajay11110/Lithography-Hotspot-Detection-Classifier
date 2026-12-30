@@ -14,14 +14,15 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from lightgbm import LGBMClassifier
 from sklearn.model_selection import StratifiedKFold
+from xgboost import XGBClassifier
 
 BASE_DIR = Path(__file__).resolve().parent
-OUTPUT_DIR = BASE_DIR / "outputs"
-TRAIN_CSV = OUTPUT_DIR / "iccad1_train_12features.csv"
-TEST_CSV = OUTPUT_DIR / "iccad1_test_12features.csv"
-RUN_DIR = OUTPUT_DIR / "lightgbm"
+FEATURES_DIR = BASE_DIR.parent / "output_features"
+OUTPUT_DIR = BASE_DIR
+TRAIN_CSV = FEATURES_DIR / "iccad1_train_12features.csv"
+TEST_CSV = FEATURES_DIR / "iccad1_test_12features.csv"
+RUN_DIR = OUTPUT_DIR / "xgboost"
 
 FEATURES = [
     "center_corner_count", "center_corner_ratio", "min_concave_convex_dist",
@@ -34,18 +35,17 @@ CV_FOLDS = 5
 TARGET_RECALL = 0.90
 DEFAULT_THR = 0.50
 THR_GRID = np.round(np.arange(0.01, 1.00, 0.01), 2)
-
-PARAMS = {
-    "n_estimators": 300, "num_leaves": 7, "max_depth": 3, "learning_rate": 0.03,
-    "min_child_samples": 15, "subsample": 0.8, "subsample_freq": 1,
-    "colsample_bytree": 0.8, "reg_lambda": 2.0, "importance_type": "gain",
-    "verbose": -1, "random_state": RANDOM_STATE, "n_jobs": -1,
+XGB_PARAMS = {
+    "n_estimators": 400, "max_depth": 3, "learning_rate": 0.03,
+    "min_child_weight": 2, "subsample": 0.8, "colsample_bytree": 0.8,
+    "reg_lambda": 2.0, "eval_metric": "logloss",
+    "random_state": RANDOM_STATE, "n_jobs": -1,
 }
 
+
 def make_model(y, seed_offset=0):
-    hs = int((y == 1).sum())
-    nhs = int((y == 0).sum())
-    return LGBMClassifier(**{**PARAMS, "scale_pos_weight": nhs / hs if hs else 1.0, "random_state": RANDOM_STATE + seed_offset})
+    hs, nhs = int((y == 1).sum()), int((y == 0).sum())
+    return XGBClassifier(**{**XGB_PARAMS, "scale_pos_weight": nhs / hs if hs else 1.0, "random_state": RANDOM_STATE + seed_offset})
 
 def get_metrics(y_true, probs, thr):
     pred = (probs >= thr).astype(int)
@@ -63,11 +63,13 @@ def get_metrics(y_true, probs, thr):
         "tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp),
     }
 
+
 def show_metrics(title, m):
     print(f"\n{title} (threshold={m['threshold']:.2f})")
     print(f"  ROC-AUC={m['roc_auc']:.4f}  PR-AUC={m['pr_auc']:.4f}  Accuracy={m['accuracy']:.4f}")
     print(f"  Precision={m['precision']:.4f}  Recall={m['recall']:.4f}  F1={m['f1']:.4f}  Specificity={m['specificity']:.4f}  FPR={m['fpr']:.4f}")
     print(f"  Confusion Matrix -> TN={m['tn']}  FP={m['fp']}  FN={m['fn']}  TP={m['tp']}")
+
 
 # 1. Load data and show basic stats
 train_df = pd.read_csv(TRAIN_CSV)
@@ -85,8 +87,10 @@ for name, df in [("Train", train_df), ("Test", test_df)]:
         "unique_feature_rows": len(df) - dup, "duplicate_feature_rows": dup,
     }
 
-X_train, y_train = train_df[FEATURES], train_df["label"].to_numpy(dtype=np.int64)
-X_test, y_test = test_df[FEATURES], test_df["label"].to_numpy(dtype=np.int64)
+X_train = train_df[FEATURES].to_numpy(dtype=np.float64)
+y_train = train_df["label"].to_numpy(dtype=np.int64)
+X_test = test_df[FEATURES].to_numpy(dtype=np.float64)
+y_test = test_df["label"].to_numpy(dtype=np.int64)
 
 # 2. 5-fold stratified CV on training set only
 skf = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
@@ -96,11 +100,10 @@ fold_imps = np.zeros((CV_FOLDS, len(FEATURES)))
 
 for fold, (tr, va) in enumerate(skf.split(X_train, y_train), start=1):
     clf = make_model(y_train[tr], seed_offset=fold)
-    clf.fit(X_train.iloc[tr], y_train[tr])
-    probs = clf.predict_proba(X_train.iloc[va])[:, 1]
+    clf.fit(X_train[tr], y_train[tr])
+    probs = clf.predict_proba(X_train[va])[:, 1]
     oof_probs[va] = probs
-    raw = clf.feature_importances_.astype(float)
-    fold_imps[fold - 1] = raw / raw.sum() if raw.sum() > 0 else raw
+    fold_imps[fold - 1] = clf.feature_importances_
     m = get_metrics(y_train[va], probs, DEFAULT_THR)
     m["fold"] = fold
     fold_metrics.append(m)
@@ -132,19 +135,16 @@ show_metrics(f"Train OOF metrics (selected for recall >= {TARGET_RECALL:.2f})", 
 
 # 4. Fit final model on all training data and check feature importances
 model = make_model(y_train)
-final_params = {**PARAMS, "scale_pos_weight": float(model.get_params()["scale_pos_weight"])}
+final_params = {**XGB_PARAMS, "scale_pos_weight": float(model.get_params()["scale_pos_weight"])}
 model.fit(X_train, y_train)
-
-raw = model.feature_importances_.astype(float)
-final_imp = raw / raw.sum() if raw.sum() > 0 else raw
 imp_df = pd.DataFrame({
     "feature": FEATURES,
-    "final_importance": final_imp,
+    "final_importance": model.feature_importances_,
     "cv_mean_importance": fold_imps.mean(axis=0),
     "cv_std_importance": fold_imps.std(axis=0),
 }).sort_values("final_importance", ascending=False).reset_index(drop=True)
 
-print("\nFeature importances (normalized gain, sorted by final model):")
+print("\nFeature importances (gain, sorted by final model):")
 for _, r in imp_df.iterrows():
     print(f"  {r['feature']:30s} final={r['final_importance']:.4f}  cv={r['cv_mean_importance']:.4f} +/- {r['cv_std_importance']:.4f}")
 
@@ -162,17 +162,17 @@ print(classification_report(y_test, (test_probs >= oof_thr).astype(int), target_
 RUN_DIR.mkdir(parents=True, exist_ok=True)
 metrics_payload = {
     "train_csv": str(TRAIN_CSV), "test_csv": str(TEST_CSV), "features": FEATURES,
-    "lgbm_params": final_params, "cv_folds": CV_FOLDS, "target_recall": TARGET_RECALL,
+    "xgb_params": final_params, "cv_folds": CV_FOLDS, "target_recall": TARGET_RECALL,
     "data_summary": data_summary, "cv_fold_summary": cv_summary,
     "cv_folds_detail": fold_metrics, "oof_default": oof_default,
     "oof_selected": oof_selected, "test_default": test_default, "test_selected": test_selected,
 }
 joblib.dump({
     "model": model, "features": FEATURES, "label_col": "label",
-    "lgbm_params": final_params, "default_threshold": DEFAULT_THR,
+    "xgb_params": final_params, "default_threshold": DEFAULT_THR,
     "oof_threshold": oof_thr, "target_recall": TARGET_RECALL,
     "metrics_summary": metrics_payload,
-}, RUN_DIR / "lgbm_model.joblib")
+}, RUN_DIR / "xgb_model.joblib")
 (RUN_DIR / "metrics.json").write_text(json.dumps(metrics_payload, indent=2), encoding="utf-8")
 imp_df.to_csv(RUN_DIR / "feature_importance.csv", index=False)
 sweep_df.to_csv(RUN_DIR / "oof_threshold_sweep.csv", index=False)

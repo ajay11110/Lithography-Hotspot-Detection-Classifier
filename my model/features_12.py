@@ -795,7 +795,7 @@ def evaluate_baseline_rf(train_df: pd.DataFrame, test_df: pd.DataFrame, label_co
 def main(argv: Iterable[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Local ICCAD1 12-feature pipeline (twin of features_extract.ipynb).")
     default_root = Path(__file__).resolve().parent / "iccad-official" / "iccad1"
-    default_out = Path(__file__).resolve().parent / "outputs"
+    default_out = Path(__file__).resolve().parent / "output_features"
 
     parser.add_argument("--data-root", type=Path, default=default_root)
     parser.add_argument("--out-dir", type=Path, default=default_out)

@@ -18,9 +18,10 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedKFold
 
 BASE_DIR = Path(__file__).resolve().parent
-OUTPUT_DIR = BASE_DIR / "outputs"
-TRAIN_CSV = OUTPUT_DIR / "iccad1_train_12features.csv"
-TEST_CSV = OUTPUT_DIR / "iccad1_test_12features.csv"
+FEATURES_DIR = BASE_DIR.parent / "output_features"
+OUTPUT_DIR = BASE_DIR
+TRAIN_CSV = FEATURES_DIR / "iccad1_train_12features.csv"
+TEST_CSV = FEATURES_DIR / "iccad1_test_12features.csv"
 RUN_DIR = OUTPUT_DIR / "random_forest"
 
 FEATURES = [
