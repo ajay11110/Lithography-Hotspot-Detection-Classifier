@@ -1,6 +1,4 @@
-import importlib
 import json
-import sys
 from pathlib import Path
 
 import joblib
@@ -16,19 +14,10 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
+from lightgbm import LGBMClassifier
 from sklearn.model_selection import StratifiedKFold
 
-# Needed only if this file is named lightGBM.py on Windows.
-# If you rename it to train_lightgbm.py, replace these lines with:
-#   from lightgbm import LGBMClassifier
 BASE_DIR = Path(__file__).resolve().parent
-old_path = sys.path[:]
-try:
-    sys.path = [p for p in sys.path if (Path(p).resolve() if p else Path.cwd().resolve()) != BASE_DIR]
-    LGBMClassifier = importlib.import_module("lightgbm").LGBMClassifier
-finally:
-    sys.path = old_path
-
 OUTPUT_DIR = BASE_DIR / "outputs"
 TRAIN_CSV = OUTPUT_DIR / "iccad1_train_12features.csv"
 TEST_CSV = OUTPUT_DIR / "iccad1_test_12features.csv"
@@ -53,13 +42,10 @@ PARAMS = {
     "verbose": -1, "random_state": RANDOM_STATE, "n_jobs": -1,
 }
 
-
 def make_model(y, seed_offset=0):
     hs = int((y == 1).sum())
     nhs = int((y == 0).sum())
-    return LGBMClassifier(**{**PARAMS, "scale_pos_weight": nhs / hs if hs else 1.0,
-                             "random_state": RANDOM_STATE + seed_offset})
-
+    return LGBMClassifier(**{**PARAMS, "scale_pos_weight": nhs / hs if hs else 1.0, "random_state": RANDOM_STATE + seed_offset})
 
 def get_metrics(y_true, probs, thr):
     pred = (probs >= thr).astype(int)
@@ -77,13 +63,11 @@ def get_metrics(y_true, probs, thr):
         "tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp),
     }
 
-
 def show_metrics(title, m):
     print(f"\n{title} (threshold={m['threshold']:.2f})")
     print(f"  ROC-AUC={m['roc_auc']:.4f}  PR-AUC={m['pr_auc']:.4f}  Accuracy={m['accuracy']:.4f}")
     print(f"  Precision={m['precision']:.4f}  Recall={m['recall']:.4f}  F1={m['f1']:.4f}  Specificity={m['specificity']:.4f}  FPR={m['fpr']:.4f}")
     print(f"  Confusion Matrix -> TN={m['tn']}  FP={m['fp']}  FN={m['fn']}  TP={m['tp']}")
-
 
 # 1. Load data and show basic stats
 train_df = pd.read_csv(TRAIN_CSV)
@@ -172,8 +156,7 @@ test_selected = get_metrics(y_test, test_probs, oof_thr)
 show_metrics("Official test metrics (default)", test_default)
 show_metrics("Official test metrics (OOF-selected threshold)", test_selected)
 print("\nTest classification report (OOF-selected threshold):")
-print(classification_report(y_test, (test_probs >= oof_thr).astype(int),
-                            target_names=["NHS (0)", "HS (1)"], digits=4, zero_division=0))
+print(classification_report(y_test, (test_probs >= oof_thr).astype(int), target_names=["NHS (0)", "HS (1)"], digits=4, zero_division=0))
 
 # 6. Save all outputs (exact same files and format)
 RUN_DIR.mkdir(parents=True, exist_ok=True)
@@ -198,4 +181,3 @@ pd.DataFrame({
     "pred_default_050": (test_probs >= DEFAULT_THR).astype(int),
     "pred_oof_threshold": (test_probs >= oof_thr).astype(int),
 }).to_csv(RUN_DIR / "test_predictions.csv", index=False)
-print(f"\nSaved outputs to: {RUN_DIR}")

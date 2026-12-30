@@ -18,7 +18,6 @@ from sklearn.model_selection import StratifiedKFold
 from xgboost import XGBClassifier
 
 BASE_DIR = Path(__file__).resolve().parent
-
 OUTPUT_DIR = BASE_DIR / "outputs"
 TRAIN_CSV = OUTPUT_DIR / "iccad1_train_12features.csv"
 TEST_CSV = OUTPUT_DIR / "iccad1_test_12features.csv"
@@ -45,9 +44,7 @@ XGB_PARAMS = {
 
 def make_model(y, seed_offset=0):
     hs, nhs = int((y == 1).sum()), int((y == 0).sum())
-    return XGBClassifier(**{**XGB_PARAMS, "scale_pos_weight": nhs / hs if hs else 1.0,
-                            "random_state": RANDOM_STATE + seed_offset})
-
+    return XGBClassifier(**{**XGB_PARAMS, "scale_pos_weight": nhs / hs if hs else 1.0, "random_state": RANDOM_STATE + seed_offset})
 
 def get_metrics(y_true, probs, thr):
     pred = (probs >= thr).astype(int)
@@ -158,8 +155,7 @@ test_selected = get_metrics(y_test, test_probs, oof_thr)
 show_metrics("Official test metrics (default)", test_default)
 show_metrics("Official test metrics (OOF-selected threshold)", test_selected)
 print("\nTest classification report (OOF-selected threshold):")
-print(classification_report(y_test, (test_probs >= oof_thr).astype(int),
-                            target_names=["NHS (0)", "HS (1)"], digits=4, zero_division=0))
+print(classification_report(y_test, (test_probs >= oof_thr).astype(int), target_names=["NHS (0)", "HS (1)"], digits=4, zero_division=0))
 
 # 6. Save all outputs (exact same files and format)
 RUN_DIR.mkdir(parents=True, exist_ok=True)
@@ -184,4 +180,3 @@ pd.DataFrame({
     "pred_default_050": (test_probs >= DEFAULT_THR).astype(int),
     "pred_oof_threshold": (test_probs >= oof_thr).astype(int),
 }).to_csv(RUN_DIR / "test_predictions.csv", index=False)
-print(f"\nSaved outputs to: {RUN_DIR}")

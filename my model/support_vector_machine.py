@@ -181,8 +181,7 @@ test_selected = get_metrics(y_test, test_probs, oof_thr)
 show_metrics("Official test metrics (default)", test_default)
 show_metrics("Official test metrics (OOF-selected threshold)", test_selected)
 print("\nTest classification report (OOF-selected threshold):")
-print(classification_report(y_test, (test_probs >= oof_thr).astype(int),
-                            target_names=["NHS (0)", "HS (1)"], digits=4, zero_division=0))
+print(classification_report(y_test, (test_probs >= oof_thr).astype(int), target_names=["NHS (0)", "HS (1)"], digits=4, zero_division=0))
 
 # 6. Save all outputs (exact same files and format)
 RUN_DIR.mkdir(parents=True, exist_ok=True)
@@ -210,4 +209,3 @@ pd.DataFrame({
     "pred_default_050": (test_probs >= DEFAULT_THR).astype(int),
     "pred_oof_threshold": (test_probs >= oof_thr).astype(int),
 }).to_csv(RUN_DIR / "test_predictions.csv", index=False)
-print(f"\nSaved outputs to: {RUN_DIR}")
