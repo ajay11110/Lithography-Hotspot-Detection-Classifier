@@ -1,0 +1,60 @@
+{
+  "created_utc": "2026-12-30T06:34:02.348449+00:00",
+  "data_root": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\iccad-official\\iccad1",
+  "config": {
+    "w_min_px": 51.0,
+    "center_frac": 0.3,
+    "tip_width_mult": 4.0,
+    "min_tip_w_px": 2,
+    "psf_sigma_mult": 0.5,
+    "sigma_rho_frac": 0.12,
+    "rho_downsample": 4,
+    "out_pts_mode": "center",
+    "nils_edge_mode": "outside",
+    "nils_normalize": true,
+    "nils_percentile": 5.0
+  },
+  "versions": {
+    "cv2": "5.1.0",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2"
+  },
+  "splits": {
+    "train": {
+      "split": "train",
+      "count": 439,
+      "hs_count": 99,
+      "nhs_count": 340,
+      "unique_shapes": [
+        [
+          1200,
+          1200
+        ]
+      ],
+      "non_binary_count": 0,
+      "empty_or_full_count": 0,
+      "nan_count": 0,
+      "inf_count": 0,
+      "elapsed_sec": 34.57,
+      "output_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\outputs\\iccad1_train_12features.csv"
+    },
+    "test": {
+      "split": "test",
+      "count": 4905,
+      "hs_count": 226,
+      "nhs_count": 4679,
+      "unique_shapes": [
+        [
+          1200,
+          1200
+        ]
+      ],
+      "non_binary_count": 0,
+      "empty_or_full_count": 39,
+      "nan_count": 0,
+      "inf_count": 0,
+      "elapsed_sec": 352.67,
+      "output_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\outputs\\iccad1_test_12features.csv"
+    }
+  }
+}
