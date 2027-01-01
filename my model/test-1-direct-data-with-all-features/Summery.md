@@ -97,4 +97,3 @@ The default cutoff `0.50` produces too many false alarms on imbalanced test data
 
 - **Why Random Forest wins:** It gives the best balance of **high Recall (`94.7%`)** and **highest Precision (`73.3%`)** at threshold `0.83` (also highest F1 `0.8263` and PR-AUC `0.8304`).
 - **If catching almost every hotspot matters more than false alarms:** **LightGBM** at threshold **`0.78`** gives the highest **Recall (`0.9690` / `96.9%`**, only `7` missed hotspots), at the cost of lower **Precision (`0.6348` / `63.5%`**, `126` false alarms).
-
