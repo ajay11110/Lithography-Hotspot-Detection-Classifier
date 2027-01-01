@@ -1,0 +1,241 @@
+{
+  "train_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\test-3-update-data-all-features\\output_features\\undersampling\\ratio_1_to_1\\iccad1_train_12features_under_1to1.csv",
+  "test_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\test-3-update-data-all-features\\output_features\\iccad1_test_12features.csv",
+  "features": [
+    "center_corner_count",
+    "center_corner_ratio",
+    "min_concave_convex_dist",
+    "center_gap_width_p10",
+    "corner_to_wire_min_gap",
+    "center_line_width_p10",
+    "tip_to_side_min_clearance",
+    "center_iso_dense_gradient",
+    "center_orientation_entropy",
+    "dct_off_axis_energy_ratio",
+    "aerial_min_nils_proxy"
+  ],
+  "distance_cols": [
+    "min_concave_convex_dist",
+    "center_gap_width_p10",
+    "corner_to_wire_min_gap",
+    "center_line_width_p10",
+    "tip_to_side_min_clearance"
+  ],
+  "patch_diag_px": 1697.0562748477141,
+  "raw_train_csv_for_cv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\output_features\\iccad1_train_12features.csv",
+  "balancing_method": "undersampling_1to1",
+  "feature_reduction_method": "try-2-mutual-information",
+  "dropped_features": [
+    "center_line_width_iqr"
+  ],
+  "cv_method": "5-fold stratified on all 439 real rows; RandomUnderSampler 1:1 inside each training fold",
+  "under_nhs_per_hs": 1,
+  "svc_params": {
+    "kernel": "rbf",
+    "C": 5.0,
+    "gamma": "scale",
+    "class_weight": "balanced",
+    "random_state": 42
+  },
+  "calibration_folds": 5,
+  "n_support_vectors": 25,
+  "cv_folds": 5,
+  "target_recall": 0.9,
+  "data_summary": {
+    "train": {
+      "rows": 198,
+      "hs_count": 99,
+      "nhs_count": 99,
+      "imbalance_ratio_nhs_per_hs": 1.0,
+      "unique_feature_rows": 190,
+      "duplicate_feature_rows": 8,
+      "rows_exceeding_diag": 0
+    },
+    "train_real_cv": {
+      "rows": 439,
+      "hs_count": 99,
+      "nhs_count": 340,
+      "imbalance_ratio_nhs_per_hs": 3.4343,
+      "unique_feature_rows": 379,
+      "duplicate_feature_rows": 60,
+      "rows_exceeding_diag": 0
+    },
+    "test": {
+      "rows": 4905,
+      "hs_count": 226,
+      "nhs_count": 4679,
+      "imbalance_ratio_nhs_per_hs": 20.7035,
+      "unique_feature_rows": 3277,
+      "duplicate_feature_rows": 1628,
+      "rows_exceeding_diag": 39
+    }
+  },
+  "cv_fold_summary": {
+    "roc_auc": {
+      "mean": 0.9951470588235294,
+      "std": 0.005375196141910883
+    },
+    "pr_auc": {
+      "mean": 0.9757270250389446,
+      "std": 0.027935112727656652
+    },
+    "accuracy": {
+      "mean": 0.9681818181818184,
+      "std": 0.024266086936434807
+    },
+    "precision": {
+      "mean": 0.891941391941392,
+      "std": 0.08244606752357142
+    },
+    "recall": {
+      "mean": 0.99,
+      "std": 0.020000000000000018
+    },
+    "f1": {
+      "mean": 0.9362190301744914,
+      "std": 0.046661493205613434
+    }
+  },
+  "cv_folds_detail": [
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9318181818181818,
+      "precision": 0.7692307692307693,
+      "recall": 1.0,
+      "f1": 0.8695652173913043,
+      "specificity": 0.9117647058823529,
+      "fpr": 0.08823529411764706,
+      "roc_auc": 0.9889705882352942,
+      "pr_auc": 0.9402320647618636,
+      "tn": 62,
+      "fp": 6,
+      "fn": 0,
+      "tp": 20,
+      "fold": 1
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9659090909090909,
+      "precision": 0.9047619047619048,
+      "recall": 0.95,
+      "f1": 0.926829268292683,
+      "specificity": 0.9705882352941176,
+      "fpr": 0.029411764705882353,
+      "roc_auc": 0.9985294117647059,
+      "pr_auc": 0.9954545454545458,
+      "tn": 66,
+      "fp": 2,
+      "fn": 1,
+      "tp": 19,
+      "fold": 2
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9545454545454546,
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "f1": 0.9090909090909091,
+      "specificity": 0.9411764705882353,
+      "fpr": 0.058823529411764705,
+      "roc_auc": 0.9882352941176471,
+      "pr_auc": 0.9429485149783139,
+      "tn": 64,
+      "fp": 4,
+      "fn": 0,
+      "tp": 20,
+      "fold": 3
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9886363636363636,
+      "precision": 0.9523809523809523,
+      "recall": 1.0,
+      "f1": 0.975609756097561,
+      "specificity": 0.9852941176470589,
+      "fpr": 0.014705882352941176,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "tn": 67,
+      "fp": 1,
+      "fn": 0,
+      "tp": 20,
+      "fold": 4
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "specificity": 1.0,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "pr_auc": 0.9999999999999998,
+      "tn": 68,
+      "fp": 0,
+      "fn": 0,
+      "tp": 19,
+      "fold": 5
+    }
+  ],
+  "oof_default": {
+    "threshold": 0.5,
+    "accuracy": 0.9681093394077449,
+    "precision": 0.8828828828828829,
+    "recall": 0.98989898989899,
+    "f1": 0.9333333333333333,
+    "specificity": 0.961764705882353,
+    "fpr": 0.03823529411764706,
+    "roc_auc": 0.9946524064171123,
+    "pr_auc": 0.9622359236829752,
+    "tn": 327,
+    "fp": 13,
+    "fn": 1,
+    "tp": 98
+  },
+  "oof_selected": {
+    "threshold": 0.88,
+    "accuracy": 0.9863325740318907,
+    "precision": 0.979381443298969,
+    "recall": 0.9595959595959596,
+    "f1": 0.9693877551020408,
+    "specificity": 0.9941176470588236,
+    "fpr": 0.0058823529411764705,
+    "roc_auc": 0.9946524064171123,
+    "pr_auc": 0.9622359236829752,
+    "tn": 338,
+    "fp": 2,
+    "fn": 4,
+    "tp": 95
+  },
+  "test_default": {
+    "threshold": 0.5,
+    "accuracy": 0.9661569826707441,
+    "precision": 0.5802139037433155,
+    "recall": 0.9601769911504425,
+    "f1": 0.7233333333333334,
+    "specificity": 0.9664458217567856,
+    "fpr": 0.03355417824321436,
+    "roc_auc": 0.9887976214568199,
+    "pr_auc": 0.744456546920724,
+    "tn": 4522,
+    "fp": 157,
+    "fn": 9,
+    "tp": 217
+  },
+  "test_selected": {
+    "threshold": 0.88,
+    "accuracy": 0.9769622833843017,
+    "precision": 0.6793650793650794,
+    "recall": 0.9469026548672567,
+    "f1": 0.7911275415896488,
+    "specificity": 0.9784141910664672,
+    "fpr": 0.021585808933532805,
+    "roc_auc": 0.9887976214568199,
+    "pr_auc": 0.744456546920724,
+    "tn": 4578,
+    "fp": 101,
+    "fn": 12,
+    "tp": 214
+  }
+}

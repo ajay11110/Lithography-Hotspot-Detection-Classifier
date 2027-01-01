@@ -1,0 +1,234 @@
+{
+  "train_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\test-3-update-data-all-features\\output_features\\undersampling\\ratio_1_to_2\\iccad1_train_12features_under_1to2.csv",
+  "test_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\test-3-update-data-all-features\\output_features\\iccad1_test_12features.csv",
+  "features": [
+    "center_corner_count",
+    "center_corner_ratio",
+    "min_concave_convex_dist",
+    "center_gap_width_p10",
+    "corner_to_wire_min_gap",
+    "center_line_width_p10",
+    "tip_to_side_min_clearance",
+    "center_iso_dense_gradient",
+    "center_orientation_entropy",
+    "dct_off_axis_energy_ratio",
+    "aerial_min_nils_proxy"
+  ],
+  "raw_train_csv_for_cv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\output_features\\iccad1_train_12features.csv",
+  "balancing_method": "undersampling_1to2",
+  "feature_reduction_method": "try-2-mutual-information",
+  "dropped_features": [
+    "center_line_width_iqr"
+  ],
+  "cv_method": "5-fold stratified on all 439 real rows; RandomUnderSampler 1:2 inside each training fold",
+  "under_nhs_per_hs": 2,
+  "xgb_params": {
+    "n_estimators": 400,
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "min_child_weight": 2,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 2.0,
+    "eval_metric": "logloss",
+    "random_state": 42,
+    "n_jobs": -1,
+    "scale_pos_weight": 2.0
+  },
+  "cv_folds": 5,
+  "target_recall": 0.9,
+  "data_summary": {
+    "train": {
+      "rows": 297,
+      "hs_count": 99,
+      "nhs_count": 198,
+      "imbalance_ratio_nhs_per_hs": 2.0,
+      "unique_feature_rows": 271,
+      "duplicate_feature_rows": 26
+    },
+    "train_real_cv": {
+      "rows": 439,
+      "hs_count": 99,
+      "nhs_count": 340,
+      "imbalance_ratio_nhs_per_hs": 3.4343,
+      "unique_feature_rows": 379,
+      "duplicate_feature_rows": 60
+    },
+    "test": {
+      "rows": 4905,
+      "hs_count": 226,
+      "nhs_count": 4679,
+      "imbalance_ratio_nhs_per_hs": 20.7035,
+      "unique_feature_rows": 3277,
+      "duplicate_feature_rows": 1628
+    }
+  },
+  "cv_fold_summary": {
+    "roc_auc": {
+      "mean": 0.9972058823529413,
+      "std": 0.003901911518065205
+    },
+    "pr_auc": {
+      "mean": 0.9870489260602987,
+      "std": 0.019978195185920394
+    },
+    "accuracy": {
+      "mean": 0.9818181818181818,
+      "std": 0.015414386325284687
+    },
+    "precision": {
+      "mean": 0.9296442687747035,
+      "std": 0.05923053816578402
+    },
+    "recall": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "f1": {
+      "mean": 0.9625692137320044,
+      "std": 0.031614068958139695
+    }
+  },
+  "cv_folds_detail": [
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9659090909090909,
+      "precision": 0.8695652173913043,
+      "recall": 1.0,
+      "f1": 0.9302325581395349,
+      "specificity": 0.9558823529411765,
+      "fpr": 0.04411764705882353,
+      "roc_auc": 0.9897058823529411,
+      "pr_auc": 0.9477968438259126,
+      "tn": 65,
+      "fp": 3,
+      "fn": 0,
+      "tp": 20,
+      "fold": 1
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9772727272727273,
+      "precision": 0.9090909090909091,
+      "recall": 1.0,
+      "f1": 0.9523809523809523,
+      "specificity": 0.9705882352941176,
+      "fpr": 0.029411764705882353,
+      "roc_auc": 0.9992647058823529,
+      "pr_auc": 0.9976190471933002,
+      "tn": 66,
+      "fp": 2,
+      "fn": 0,
+      "tp": 20,
+      "fold": 2
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9659090909090909,
+      "precision": 0.8695652173913043,
+      "recall": 1.0,
+      "f1": 0.9302325581395349,
+      "specificity": 0.9558823529411765,
+      "fpr": 0.04411764705882353,
+      "roc_auc": 0.9970588235294118,
+      "pr_auc": 0.9898287392822809,
+      "tn": 65,
+      "fp": 3,
+      "fn": 0,
+      "tp": 20,
+      "fold": 3
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "specificity": 1.0,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "tn": 68,
+      "fp": 0,
+      "fn": 0,
+      "tp": 20,
+      "fold": 4
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "specificity": 1.0,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "tn": 68,
+      "fp": 0,
+      "fn": 0,
+      "tp": 19,
+      "fold": 5
+    }
+  ],
+  "oof_default": {
+    "threshold": 0.5,
+    "accuracy": 0.9817767653758542,
+    "precision": 0.9252336448598131,
+    "recall": 1.0,
+    "f1": 0.9611650485436893,
+    "specificity": 0.9764705882352941,
+    "fpr": 0.023529411764705882,
+    "roc_auc": 0.9967914438502674,
+    "pr_auc": 0.9844427711570437,
+    "tn": 332,
+    "fp": 8,
+    "fn": 0,
+    "tp": 99
+  },
+  "oof_selected": {
+    "threshold": 0.84,
+    "accuracy": 0.9817767653758542,
+    "precision": 0.9595959595959596,
+    "recall": 0.9595959595959596,
+    "f1": 0.9595959595959596,
+    "specificity": 0.9882352941176471,
+    "fpr": 0.011764705882352941,
+    "roc_auc": 0.9967914438502674,
+    "pr_auc": 0.9844427711570437,
+    "tn": 336,
+    "fp": 4,
+    "fn": 4,
+    "tp": 95
+  },
+  "test_default": {
+    "threshold": 0.5,
+    "accuracy": 0.9614678899082569,
+    "precision": 0.5461346633416458,
+    "recall": 0.9690265486725663,
+    "f1": 0.6985645933014354,
+    "specificity": 0.961102799743535,
+    "fpr": 0.03889720025646506,
+    "roc_auc": 0.9902066662001373,
+    "pr_auc": 0.7198303248437353,
+    "tn": 4497,
+    "fp": 182,
+    "fn": 7,
+    "tp": 219
+  },
+  "test_selected": {
+    "threshold": 0.84,
+    "accuracy": 0.9710499490316004,
+    "precision": 0.62,
+    "recall": 0.9601769911504425,
+    "f1": 0.7534722222222222,
+    "specificity": 0.9715751228895063,
+    "fpr": 0.028424877110493695,
+    "roc_auc": 0.9902066662001373,
+    "pr_auc": 0.7198303248437353,
+    "tn": 4546,
+    "fp": 133,
+    "fn": 9,
+    "tp": 217
+  }
+}

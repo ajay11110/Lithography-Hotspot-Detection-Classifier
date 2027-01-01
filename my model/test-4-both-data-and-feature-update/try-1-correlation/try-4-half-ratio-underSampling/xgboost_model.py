@@ -1,0 +1,155 @@
+import json
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+from imblearn.under_sampling import RandomUnderSampler
+from sklearn.metrics import accuracy_score, average_precision_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.model_selection import StratifiedKFold
+from xgboost import XGBClassifier
+
+BASE_DIR = Path(__file__).resolve().parent
+MY_MODEL_DIR = BASE_DIR.parent.parent.parent
+FEATURES_DIR = MY_MODEL_DIR / "test-3-update-data-all-features" / "output_features"
+RAW_TRAIN_CSV = MY_MODEL_DIR / "output_features" / "iccad1_train_12features.csv"
+TRAIN_CSV = FEATURES_DIR / "undersampling" / "ratio_1_to_2" / "iccad1_train_12features_under_1to2.csv"
+TEST_CSV = FEATURES_DIR / "iccad1_test_12features.csv"
+RUN_DIR = BASE_DIR / "xgboost"
+
+FEATURES = [
+    "center_corner_count",
+    "center_corner_ratio",
+    "min_concave_convex_dist",
+    "center_gap_width_p10",
+    "corner_to_wire_min_gap",
+    "center_line_width_p10",
+    "center_line_width_iqr",
+    "tip_to_side_min_clearance",
+    "center_iso_dense_gradient",
+    "center_orientation_entropy",
+    "aerial_min_nils_proxy",
+]
+RANDOM_STATE = 42
+UNDER_NHS_PER_HS = 2
+CV_FOLDS = 5
+TARGET_RECALL = 0.90
+DEFAULT_THR = 0.50
+THR_GRID = np.round(np.arange(0.01, 1.00, 0.01), 2)
+XGB_PARAMS = {"n_estimators": 400, "max_depth": 3, "learning_rate": 0.03, "min_child_weight": 2, "subsample": 0.8, "colsample_bytree": 0.8, "reg_lambda": 2.0, "eval_metric": "logloss", "random_state": RANDOM_STATE, "n_jobs": -1}
+
+
+def resample_fold(X_tr, y_tr, random_state):
+    orig_hs = int((y_tr == 1).sum())
+    target_nhs = orig_hs * 2
+    rus = RandomUnderSampler(sampling_strategy={0: target_nhs, 1: orig_hs}, random_state=random_state)
+    rus.fit_resample(X_tr, y_tr)
+    keep_idx = np.sort(rus.sample_indices_)
+    return X_tr[keep_idx], y_tr[keep_idx]
+
+
+def make_model(y, seed_offset=0):
+    hs, nhs = int((y == 1).sum()), int((y == 0).sum())
+    return XGBClassifier(**{**XGB_PARAMS, "scale_pos_weight": nhs / hs if hs else 1.0, "random_state": RANDOM_STATE + seed_offset})
+
+
+def get_metrics(y_true, probs, thr):
+    pred = (probs >= thr).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_true, pred, labels=[0, 1]).ravel()
+    return {
+        "threshold": float(thr),
+        "accuracy": float(accuracy_score(y_true, pred)),
+        "precision": float(precision_score(y_true, pred, zero_division=0)),
+        "recall": float(recall_score(y_true, pred, zero_division=0)),
+        "f1": float(f1_score(y_true, pred, zero_division=0)),
+        "specificity": float(tn / (tn + fp) if (tn + fp) else 0.0),
+        "fpr": float(fp / (fp + tn) if (fp + tn) else 0.0),
+        "roc_auc": float(roc_auc_score(y_true, probs)),
+        "pr_auc": float(average_precision_score(y_true, probs)),
+        "tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp),
+    }
+
+
+def show_metrics(title, m):
+    print(f"\n{title} (threshold={m['threshold']:.2f})")
+    print(f"  ROC-AUC={m['roc_auc']:.4f}  PR-AUC={m['pr_auc']:.4f}  Precision={m['precision']:.4f}  Recall={m['recall']:.4f}  F1={m['f1']:.4f}  FP={m['fp']}  FN={m['fn']}")
+
+
+def select_oof_threshold(y_real, oof_probs):
+    sweep_df = pd.DataFrame([
+        {k: m[k] for k in ("threshold", "precision", "recall", "f1", "tp", "fp", "fn", "tn")}
+        for m in (get_metrics(y_real, oof_probs, float(t)) for t in THR_GRID)
+    ])
+    eligible = sweep_df[sweep_df["recall"] >= TARGET_RECALL]
+    if eligible.empty:
+        tied = sweep_df[np.isclose(sweep_df["f1"], sweep_df["f1"].max())]
+    else:
+        prec_tied = eligible[np.isclose(eligible["precision"], eligible["precision"].max())]
+        tied = prec_tied[np.isclose(prec_tied["f1"], prec_tied["f1"].max())]
+    return float(tied["threshold"].to_numpy()[len(tied) // 2]), sweep_df
+
+
+train_df = pd.read_csv(TRAIN_CSV)
+test_df = pd.read_csv(TEST_CSV)
+real_train_df = pd.read_csv(RAW_TRAIN_CSV)
+data_summary = {}
+for key, name, df in [("train", "Train (Random Undersampling 1:2)", train_df), ("train_real_cv", "Train (full real, for CV)", real_train_df), ("test", "Test (untouched)", test_df)]:
+    hs, nhs = int((df["label"] == 1).sum()), int((df["label"] == 0).sum())
+    dup = int(df.duplicated(subset=FEATURES).sum())
+    ratio = nhs / hs if hs else float("inf")
+    extra = {}
+    data_summary[key] = {
+        "rows": len(df), "hs_count": hs, "nhs_count": nhs,
+        "imbalance_ratio_nhs_per_hs": round(ratio, 4),
+        "unique_feature_rows": len(df) - dup, "duplicate_feature_rows": dup,
+        **extra,
+    }
+
+X_train, y_train = train_df[FEATURES].to_numpy(dtype=np.float64), train_df["label"].to_numpy(dtype=np.int64)
+X_real, y_real = real_train_df[FEATURES].to_numpy(dtype=np.float64), real_train_df["label"].to_numpy(dtype=np.int64)
+X_test, y_test = test_df[FEATURES].to_numpy(dtype=np.float64), test_df["label"].to_numpy(dtype=np.int64)
+
+skf = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
+oof_probs = np.zeros(len(y_real))
+fold_metrics, fold_imps = [], np.zeros((CV_FOLDS, len(FEATURES)))
+for fold, (tr, va) in enumerate(skf.split(X_real, y_real), start=1):
+    X_tr_res, y_tr_res = resample_fold(X_real[tr], y_real[tr], random_state=RANDOM_STATE + fold)
+    clf = make_model(y_tr_res, seed_offset=fold)
+    clf.fit(X_tr_res, y_tr_res)
+    probs = clf.predict_proba(X_real[va])[:, 1]
+    oof_probs[va] = probs
+    fold_imps[fold - 1] = clf.feature_importances_
+    m = get_metrics(y_real[va], probs, DEFAULT_THR); m["fold"] = fold; fold_metrics.append(m)
+
+cv_summary = {k: {"mean": float(np.mean([m[k] for m in fold_metrics])), "std": float(np.std([m[k] for m in fold_metrics]))} for k in ("roc_auc", "pr_auc", "accuracy", "precision", "recall", "f1")}
+oof_default = get_metrics(y_real, oof_probs, DEFAULT_THR)
+oof_thr, sweep_df = select_oof_threshold(y_real, oof_probs)
+oof_selected = get_metrics(y_real, oof_probs, oof_thr)
+
+model = make_model(y_train)
+final_params = {**XGB_PARAMS, "scale_pos_weight": float(model.get_params()["scale_pos_weight"])}
+model.fit(X_train, y_train)
+imp_df = pd.DataFrame({"feature": FEATURES, "final_importance": model.feature_importances_, "cv_mean_importance": fold_imps.mean(axis=0), "cv_std_importance": fold_imps.std(axis=0)}).sort_values("final_importance", ascending=False).reset_index(drop=True)
+test_probs = model.predict_proba(X_test)[:, 1]
+test_default = get_metrics(y_test, test_probs, DEFAULT_THR)
+test_selected = get_metrics(y_test, test_probs, oof_thr)
+show_metrics("XGBoost (Corr 11f | Under 1:2) Test", test_selected)
+
+RUN_DIR.mkdir(parents=True, exist_ok=True)
+metrics_payload = {
+    "train_csv": str(TRAIN_CSV), "test_csv": str(TEST_CSV), "features": FEATURES,
+    "raw_train_csv_for_cv": str(RAW_TRAIN_CSV),
+    "balancing_method": "undersampling_1to2",
+    "feature_reduction_method": "try-1-correlation",
+    "dropped_features": ['dct_off_axis_energy_ratio'],
+    "cv_method": "5-fold stratified on all 439 real rows; RandomUnderSampler 1:2 inside each training fold",
+    "under_nhs_per_hs": UNDER_NHS_PER_HS,
+    "xgb_params": final_params, "cv_folds": CV_FOLDS, "target_recall": TARGET_RECALL,
+    "data_summary": data_summary, "cv_fold_summary": cv_summary, "cv_folds_detail": fold_metrics,
+    "oof_default": oof_default, "oof_selected": oof_selected, "test_default": test_default, "test_selected": test_selected,
+}
+joblib.dump({"model": model, "features": FEATURES, "label_col": "label", "xgb_params": final_params, "default_threshold": DEFAULT_THR, "oof_threshold": oof_thr, "target_recall": TARGET_RECALL, "metrics_summary": metrics_payload}, RUN_DIR / "xgb_model.joblib")
+(RUN_DIR / "metrics.json").write_text(json.dumps(metrics_payload, indent=2), encoding="utf-8")
+imp_df.to_csv(RUN_DIR / "feature_importance.csv", index=False)
+sweep_df.to_csv(RUN_DIR / "oof_threshold_sweep.csv", index=False)
+pd.DataFrame({"file": test_df["file"], "label": test_df["label"], "prob_hs": test_probs, "pred_default_050": (test_probs >= DEFAULT_THR).astype(int), "pred_oof_threshold": (test_probs >= oof_thr).astype(int)}).to_csv(RUN_DIR / "test_predictions.csv", index=False)

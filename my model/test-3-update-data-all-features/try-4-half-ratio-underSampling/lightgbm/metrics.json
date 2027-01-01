@@ -1,0 +1,234 @@
+{
+  "train_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\test-3-update-data-all-features\\output_features\\undersampling\\ratio_1_to_2\\iccad1_train_12features_under_1to2.csv",
+  "raw_train_csv_for_cv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\output_features\\iccad1_train_12features.csv",
+  "test_csv": "A:\\project\\Lithography-Hotspot-Detection-Classifier\\my model\\test-3-update-data-all-features\\output_features\\iccad1_test_12features.csv",
+  "features": [
+    "center_corner_count",
+    "center_corner_ratio",
+    "min_concave_convex_dist",
+    "center_gap_width_p10",
+    "corner_to_wire_min_gap",
+    "center_line_width_p10",
+    "center_line_width_iqr",
+    "tip_to_side_min_clearance",
+    "center_iso_dense_gradient",
+    "center_orientation_entropy",
+    "dct_off_axis_energy_ratio",
+    "aerial_min_nils_proxy"
+  ],
+  "balancing_method": "undersampling_1to2",
+  "under_nhs_per_hs": 2,
+  "cv_method": "5-fold stratified on all 439 real rows; RandomUnderSampler 1:2 inside each training fold",
+  "lgbm_params": {
+    "n_estimators": 300,
+    "num_leaves": 7,
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "min_child_samples": 15,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 2.0,
+    "importance_type": "gain",
+    "verbose": -1,
+    "random_state": 42,
+    "n_jobs": -1,
+    "scale_pos_weight": 2.0
+  },
+  "cv_folds": 5,
+  "target_recall": 0.9,
+  "data_summary": {
+    "train": {
+      "rows": 297,
+      "hs_count": 99,
+      "nhs_count": 198,
+      "imbalance_ratio_nhs_per_hs": 2.0,
+      "unique_feature_rows": 271,
+      "duplicate_feature_rows": 26
+    },
+    "train_real_cv": {
+      "rows": 439,
+      "hs_count": 99,
+      "nhs_count": 340,
+      "imbalance_ratio_nhs_per_hs": 3.4343,
+      "unique_feature_rows": 379,
+      "duplicate_feature_rows": 60
+    },
+    "test": {
+      "rows": 4905,
+      "hs_count": 226,
+      "nhs_count": 4679,
+      "imbalance_ratio_nhs_per_hs": 20.7035,
+      "unique_feature_rows": 3277,
+      "duplicate_feature_rows": 1628
+    }
+  },
+  "cv_fold_summary": {
+    "roc_auc": {
+      "mean": 0.9985294117647058,
+      "std": 0.002278225497769061
+    },
+    "pr_auc": {
+      "mean": 0.9944042397660819,
+      "std": 0.00895289508293738
+    },
+    "accuracy": {
+      "mean": 0.9772727272727273,
+      "std": 0.01437398936440171
+    },
+    "precision": {
+      "mean": 0.9217391304347826,
+      "std": 0.06389973242043075
+    },
+    "recall": {
+      "mean": 0.99,
+      "std": 0.020000000000000018
+    },
+    "f1": {
+      "mean": 0.9530113297555157,
+      "std": 0.02905262249938722
+    }
+  },
+  "cv_folds_detail": [
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9659090909090909,
+      "precision": 0.8695652173913043,
+      "recall": 1.0,
+      "f1": 0.9302325581395349,
+      "specificity": 0.9558823529411765,
+      "fpr": 0.04411764705882353,
+      "roc_auc": 0.9941176470588236,
+      "pr_auc": 0.9769021512113619,
+      "tn": 65,
+      "fp": 3,
+      "fn": 0,
+      "tp": 20,
+      "fold": 1
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9659090909090909,
+      "precision": 0.8695652173913043,
+      "recall": 1.0,
+      "f1": 0.9302325581395349,
+      "specificity": 0.9558823529411765,
+      "fpr": 0.04411764705882353,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "tn": 65,
+      "fp": 3,
+      "fn": 0,
+      "tp": 20,
+      "fold": 2
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9659090909090909,
+      "precision": 0.8695652173913043,
+      "recall": 1.0,
+      "f1": 0.9302325581395349,
+      "specificity": 0.9558823529411765,
+      "fpr": 0.04411764705882353,
+      "roc_auc": 0.9985294117647059,
+      "pr_auc": 0.9951190476190478,
+      "tn": 65,
+      "fp": 3,
+      "fn": 0,
+      "tp": 20,
+      "fold": 3
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.9886363636363636,
+      "precision": 1.0,
+      "recall": 0.95,
+      "f1": 0.9743589743589743,
+      "specificity": 1.0,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0000000000000002,
+      "tn": 68,
+      "fp": 0,
+      "fn": 1,
+      "tp": 19,
+      "fold": 4
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "specificity": 1.0,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "tn": 68,
+      "fp": 0,
+      "fn": 0,
+      "tp": 19,
+      "fold": 5
+    }
+  ],
+  "oof_default": {
+    "threshold": 0.5,
+    "accuracy": 0.9772209567198178,
+    "precision": 0.9158878504672897,
+    "recall": 0.98989898989899,
+    "f1": 0.9514563106796117,
+    "specificity": 0.9735294117647059,
+    "fpr": 0.026470588235294117,
+    "roc_auc": 0.9975341651812241,
+    "pr_auc": 0.9885977183846965,
+    "tn": 331,
+    "fp": 9,
+    "fn": 1,
+    "tp": 98
+  },
+  "oof_selected": {
+    "threshold": 0.95,
+    "accuracy": 0.9840546697038725,
+    "precision": 0.9791666666666666,
+    "recall": 0.9494949494949495,
+    "f1": 0.9641025641025641,
+    "specificity": 0.9941176470588236,
+    "fpr": 0.0058823529411764705,
+    "roc_auc": 0.9975341651812241,
+    "pr_auc": 0.9885977183846965,
+    "tn": 338,
+    "fp": 2,
+    "fn": 5,
+    "tp": 94
+  },
+  "test_default": {
+    "threshold": 0.5,
+    "accuracy": 0.964525993883792,
+    "precision": 0.5673575129533679,
+    "recall": 0.9690265486725663,
+    "f1": 0.7156862745098039,
+    "specificity": 0.9643086129514854,
+    "fpr": 0.03569138704851464,
+    "roc_auc": 0.991155170815941,
+    "pr_auc": 0.756081334938264,
+    "tn": 4512,
+    "fp": 167,
+    "fn": 7,
+    "tp": 219
+  },
+  "test_selected": {
+    "threshold": 0.95,
+    "accuracy": 0.9796126401630989,
+    "precision": 0.7086092715231788,
+    "recall": 0.9469026548672567,
+    "f1": 0.8106060606060606,
+    "specificity": 0.9811925625133575,
+    "fpr": 0.018807437486642445,
+    "roc_auc": 0.991155170815941,
+    "pr_auc": 0.756081334938264,
+    "tn": 4591,
+    "fp": 88,
+    "fn": 12,
+    "tp": 214
+  }
+}
