@@ -16,4 +16,4 @@ python cnn_v1.py               # v1 -> cnn_outputs/
 ```powershell
 python compare_cnn_vs_ml.py
 ```
-Results summary: [summury.md](summury.md)
+Results summary: [Summery.md](Summery.md)

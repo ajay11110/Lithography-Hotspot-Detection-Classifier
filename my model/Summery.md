@@ -16,7 +16,7 @@ All experiments use the official `ICCAD-1` dataset (`1200×1200` binary PNGs) wi
 | [`test-2-direct-data-feature-reduction/`](test-2-direct-data-feature-reduction/) | 4 feature-reduction tries (Correlation, MI, Cohen's d, Top-5 + 128-subset loop) on direct data | [Summery.md](test-2-direct-data-feature-reduction/Summery.md) |
 | [`test-3-update-data-all-features/`](test-3-update-data-all-features/) | 4 class-balancing tries (SMOTE & Undersampling × `1:1`, `1:2`) with all 12 features | [Summery.md](test-3-update-data-all-features/Summery.md) |
 | [`test-4-both-data-and-feature-update/`](test-4-both-data-and-feature-update/) | Full **4 × 4 matrix** (every `test-2` try × every `test-3` dataset) | [Summery.md](test-4-both-data-and-feature-update/Summery.md) |
-| [`CNN/`](CNN/) | 5-fold TensorFlow/Keras CNNs (**v1** full `1200×1200` GAP; **v2** `512×512` 3ch physics + `4×4` grid + Focal + Platt) | [summury.md](CNN/summury.md) |
+| [`CNN/`](CNN/) | 5-fold TensorFlow/Keras CNNs (**v1** full `1200×1200` GAP; **v2** `512×512` 3ch physics + `4×4` grid + Focal + Platt) | [Summery.md](CNN/Summery.md) |
 
 ---
 
